@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pure HTML + CSS Lord Jagannath Ji emblem */
+.jagannath-emblem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #fffbeb 0%, #fde68a 58%, #f59e0b 100%);
+  border: 1.5px solid #d97706;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.14),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+}
+
+.jagannath-crest {
+  position: absolute;
+  top: 2.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22%;
+  height: 15%;
+  border-radius: 50% 50% 25% 25%;
+  background: linear-gradient(180deg, #dc2626 0%, #f59e0b 100%);
+  border: 1px solid #fef3c7;
+  z-index: 2;
+}
+
+.jagannath-crown {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;
+  height: 18%;
+  border-radius: 50% 50% 18% 18% / 85% 85% 20% 20%;
+  background: linear-gradient(180deg, #e11d48 0%, #b91c1c 100%);
+  border-top: 2px solid #fbbf24;
+  border-bottom: 1.5px solid #fde68a;
+  z-index: 2;
+}
+
+.jagannath-crown::before {
+  content: "";
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14%;
+  height: 44%;
+  border-radius: 9999px;
+  background: #fef08a;
+  box-shadow:
+    -7px 1px 0 -0.5px #fef08a,
+    7px 1px 0 -0.5px #fef08a;
+}
+
+.jagannath-face {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 76%;
+  height: 68%;
+  border-radius: 26% 26% 48% 48% / 20% 20% 58% 58%;
+  background: radial-gradient(circle at 50% 35%, #242428 0%, #0b0b0d 72%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  z-index: 3;
+}
+
+.jagannath-tilak {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22%;
+  height: 27%;
+  border-left: 1.8px solid #ffffff;
+  border-right: 1.8px solid #ffffff;
+  border-bottom: 1.8px solid #ffffff;
+  border-radius: 0 0 50% 50%;
+  z-index: 4;
+}
+
+.jagannath-tilak::after {
+  content: "";
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 76%;
+  border-radius: 9999px;
+  background: #ef4444;
+}
+
+.jagannath-eye {
+  position: absolute;
+  top: 24%;
+  width: 33%;
+  height: 37%;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1.4px solid #dc2626;
+  box-sizing: border-box;
+  z-index: 4;
+}
+
+.jagannath-eye-left {
+  left: 7.5%;
+}
+
+.jagannath-eye-right {
+  right: 7.5%;
+}
+
+.jagannath-eye::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 58%;
+  height: 58%;
+  border-radius: 9999px;
+  background: #09090b;
+}
+
+.jagannath-eye::after {
+  content: "";
+  position: absolute;
+  top: 28%;
+  left: 32%;
+  width: 18%;
+  height: 18%;
+  border-radius: 9999px;
+  background: #ffffff;
+}
+
+.jagannath-nose {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 9%;
+  height: 10%;
+  border-radius: 9999px;
+  background: #fef3c7;
+  z-index: 4;
+}
+
+.jagannath-smile {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64%;
+  height: 25%;
+  border-bottom: 2.8px solid #ef4444;
+  border-left: 1.5px solid transparent;
+  border-right: 1.5px solid transparent;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  box-sizing: border-box;
+  z-index: 4;
+}
+
+.jagannath-chin-dot {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10%;
+  height: 8%;
+  border-radius: 9999px;
+  background: #fbbf24;
+  z-index: 4;
+}
+
+.jagannath-garland {
+  position: absolute;
+  bottom: -4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 16%;
+  border-top: 2.5px dotted #ffffff;
+  border-radius: 50% 50% 0 0;
+  z-index: 4;
+  opacity: 0.95;
+}
+
+/* Dedicated print layout for A4, 80mm thermal, and 58mm thermal printers */
+.print-only-container {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .screen-only-app {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+  }
+
+  body[data-print-format="a4"] .print-only-container {
+    width: 210mm;
+    padding: 14mm 16mm;
+    margin: 0 auto;
+  }
+
+  body[data-print-format="thermal-80"] .print-only-container {
+    width: 78mm;
+    padding: 3mm 2.5mm;
+    margin: 0;
+  }
+
+  body[data-print-format="thermal-58"] .print-only-container {
+    width: 56mm;
+    padding: 2mm 1.5mm;
+    margin: 0;
+  }
+}
