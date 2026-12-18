@@ -3,6 +3,12 @@ import { flushSync } from 'react-dom';
 import { Header, type AppView } from './components/Header';
 import { InvoiceEditor } from './components/InvoiceEditor';
 import { InvoicePreview } from './components/InvoicePreview';
+import { JagannathIconModal } from './components/JagannathIconModal';
+import {
+  loadJagannathIconStyle,
+  saveJagannathIconStyle,
+  type JagannathIconStyle,
+} from './components/JagannathLogo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -113,6 +119,13 @@ export default function App() {
     format: PrintFormat;
   } | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [iconStyle, setIconStyle] = useState<JagannathIconStyle>(() => loadJagannathIconStyle());
+  const [showIconSamples, setShowIconSamples] = useState(false);
+
+  const handleSelectIconStyle = (nextStyle: JagannathIconStyle) => {
+    setIconStyle(nextStyle);
+    saveJagannathIconStyle(nextStyle);
+  };
 
   const totals = useMemo(
     () => calculateInvoiceTotals(draft.items, draft.gstEnabled, draft.gstRate),
@@ -304,6 +317,8 @@ export default function App() {
           }}
           onNewInvoice={handleNewBlankInvoice}
           invoiceCount={savedInvoices.length}
+          iconStyle={iconStyle}
+          onOpenIconSamples={() => setShowIconSamples(true)}
         />
 
         <PWAInstallButton variant="banner" />
@@ -344,7 +359,13 @@ export default function App() {
           )}
 
           {activeView === 'profile' && (
-            <ShopProfileView profile={profile} onSaveProfile={handleSaveProfile} />
+            <ShopProfileView
+              profile={profile}
+              onSaveProfile={handleSaveProfile}
+              iconStyle={iconStyle}
+              onSelectIconStyle={handleSelectIconStyle}
+              onOpenIconSamples={() => setShowIconSamples(true)}
+            />
           )}
         </main>
 
@@ -374,6 +395,14 @@ export default function App() {
             draft={whatsAppTarget.draft}
             totals={whatsAppTarget.totals}
             onClose={() => setWhatsAppTarget(null)}
+          />
+        )}
+
+        {showIconSamples && (
+          <JagannathIconModal
+            selectedStyle={iconStyle}
+            onSelectStyle={handleSelectIconStyle}
+            onClose={() => setShowIconSamples(false)}
           />
         )}
 

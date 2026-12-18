@@ -1,5 +1,5 @@
-import { FilePlus2, History, ReceiptText, Store } from 'lucide-react';
-import { JagannathLogo } from './JagannathLogo';
+import { FilePlus2, History, Palette, ReceiptText, Store } from 'lucide-react';
+import { JagannathLogo, type JagannathIconStyle } from './JagannathLogo';
 
 export type AppView = 'editor' | 'history' | 'profile';
 
@@ -8,6 +8,8 @@ interface HeaderProps {
   onSelectView: (view: AppView) => void;
   onNewInvoice: () => void;
   invoiceCount: number;
+  iconStyle: JagannathIconStyle;
+  onOpenIconSamples: () => void;
 }
 
 export function Header({
@@ -15,19 +17,33 @@ export function Header({
   onSelectView,
   onNewInvoice,
   invoiceCount,
+  iconStyle,
+  onOpenIconSamples,
 }: HeaderProps) {
   return (
     <>
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-[52px] md:h-16 flex items-center justify-between gap-4 md:gap-8">
-          <button
-            type="button"
-            onClick={() => onSelectView('editor')}
-            className="inline-flex items-center gap-2.5 text-lg md:text-xl font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A5F]"
-          >
-            <JagannathLogo />
-            <span>BillDesk</span>
-          </button>
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-[52px] md:h-16 flex items-center justify-between gap-3 md:gap-8">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectView('editor')}
+              className="inline-flex items-center gap-2.5 text-lg md:text-xl font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A5F]"
+            >
+              <JagannathLogo style={iconStyle} />
+              <span>BillDesk</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenIconSamples}
+              aria-label="Choose Jagannath Ji icon sample"
+              title="Icon Samples"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-[#526071] hover:text-[#0D7A5F] hover:bg-[#F1F5F9] rounded-lg border border-[#E4E7EC] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A5F]"
+            >
+              <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Icons</span>
+            </button>
+          </div>
 
           <nav
             aria-label="Primary navigation"

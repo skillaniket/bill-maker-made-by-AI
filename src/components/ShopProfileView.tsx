@@ -1,14 +1,28 @@
 import { useState } from 'react';
-import { Check, Save } from 'lucide-react';
+import { Check, Palette, Save } from 'lucide-react';
 import type { CurrencyCode, PrintFormat, ShopProfile } from '../types/invoice';
+import {
+  JAGANNATH_ICON_SAMPLES,
+  JagannathLogo,
+  type JagannathIconStyle,
+} from './JagannathLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface ShopProfileViewProps {
   profile: ShopProfile;
   onSaveProfile: (next: ShopProfile) => void;
+  iconStyle: JagannathIconStyle;
+  onSelectIconStyle: (style: JagannathIconStyle) => void;
+  onOpenIconSamples: () => void;
 }
 
-export function ShopProfileView({ profile, onSaveProfile }: ShopProfileViewProps) {
+export function ShopProfileView({
+  profile,
+  onSaveProfile,
+  iconStyle,
+  onSelectIconStyle,
+  onOpenIconSamples,
+}: ShopProfileViewProps) {
   const [form, setForm] = useState<ShopProfile>(profile);
   const [saved, setSaved] = useState(false);
 
@@ -22,6 +36,51 @@ export function ShopProfileView({ profile, onSaveProfile }: ShopProfileViewProps
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <PWAInstallButton variant="section" />
+
+      <section className="bg-white border border-[#E4E7EC] rounded-xl p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#EEF2F6]">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-[#0F172A]">
+              Jagannath Ji Icon
+            </h2>
+            <p className="text-xs text-[#526071] mt-0.5">
+              Choose the icon displayed beside BillDesk in the header.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenIconSamples}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0D7A5F] bg-[#E6F4EF] hover:bg-[#D4ECE3] rounded-lg transition-colors shrink-0"
+          >
+            <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+            View Samples
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 pt-4">
+          {JAGANNATH_ICON_SAMPLES.map((sample) => {
+            const isSelected = iconStyle === sample.id;
+            return (
+              <button
+                key={sample.id}
+                type="button"
+                onClick={() => onSelectIconStyle(sample.id)}
+                aria-pressed={isSelected}
+                className={`flex flex-col items-center gap-2 p-2.5 rounded-xl border transition-all ${
+                  isSelected
+                    ? 'border-[#0D7A5F] bg-[#F2FBF8] ring-2 ring-[#0D7A5F]/20'
+                    : 'border-[#E4E7EC] hover:border-[#0D7A5F]/40 hover:bg-[#FAFBFC]'
+                }`}
+              >
+                <JagannathLogo style={sample.id} className="w-12 h-12" />
+                <span className="text-[11px] font-medium text-[#334155] text-center leading-tight">
+                  {sample.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <form
         onSubmit={handleSubmit}

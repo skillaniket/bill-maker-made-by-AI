@@ -80,8 +80,8 @@
   border-radius: 9999px;
   background: #fef08a;
   box-shadow:
-    -7px 1px 0 -0.5px #fef08a,
-    7px 1px 0 -0.5px #fef08a;
+    -0.55em 0.08em 0 -0.05em #fef08a,
+    0.55em 0.08em 0 -0.05em #fef08a;
 }
 
 .jagannath-face {
@@ -117,7 +117,7 @@
   top: 8%;
   left: 50%;
   transform: translateX(-50%);
-  width: 2px;
+  width: 38%;
   height: 76%;
   border-radius: 9999px;
   background: #ef4444;
