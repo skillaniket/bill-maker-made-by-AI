@@ -1,6 +1,12 @@
-import { useState } from 'react';
-import { Check, Palette, Save } from 'lucide-react';
-import type { CurrencyCode, PrintFormat, ShopProfile } from '../types/invoice';
+import { useRef, useState } from 'react';
+import { Check, Download, FileSpreadsheet, Palette, Save, Upload } from 'lucide-react';
+import type { CurrencyCode, PrintFormat, SavedInvoice, ShopProfile } from '../types/invoice';
+import {
+  buildBackupPayload,
+  buildSalesCsv,
+  parseAndValidateBackup,
+  triggerFileDownload,
+} from '../utils/backup';
 import {
   JAGANNATH_ICON_SAMPLES,
   JagannathLogo,
@@ -10,7 +16,13 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface ShopProfileViewProps {
   profile: ShopProfile;
+  invoices: SavedInvoice[];
   onSaveProfile: (next: ShopProfile) => void;
+  onRestoreBackup: (
+    profile: ShopProfile,
+    invoices: SavedInvoice[],
+    iconStyle?: JagannathIconStyle
+  ) => void;
   iconStyle: JagannathIconStyle;
   onSelectIconStyle: (style: JagannathIconStyle) => void;
   onOpenIconSamples: () => void;
@@ -18,13 +30,67 @@ interface ShopProfileViewProps {
 
 export function ShopProfileView({
   profile,
+  invoices,
   onSaveProfile,
+  onRestoreBackup,
   iconStyle,
   onSelectIconStyle,
   onOpenIconSamples,
 }: ShopProfileViewProps) {
   const [form, setForm] = useState<ShopProfile>(profile);
   const [saved, setSaved] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleDownloadBackup = () => {
+    const payload = buildBackupPayload(profile, invoices, iconStyle);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    triggerFileDownload(
+      JSON.stringify(payload, null, 2),
+      `billdesk-backup-${dateStamp}.json`,
+      'application/json'
+    );
+    setBackupMessage({
+      type: 'success',
+      text: `Backup saved (${invoices.length} invoices). Keep this file safe on your PC.`,
+    });
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildSalesCsv(invoices);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    triggerFileDownload(csv, `billdesk-sales-${dateStamp}.csv`, 'text/csv;charset=utf-8');
+    setBackupMessage({
+      type: 'success',
+      text: `Exported ${invoices.length} invoices as Excel CSV.`,
+    });
+  };
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const result = parseAndValidateBackup(text);
+      if (!result.ok) {
+        setBackupMessage({ type: 'error', text: result.error });
+        return;
+      }
+      onRestoreBackup(result.data.profile, result.data.invoices, result.data.iconStyle);
+      setForm(result.data.profile);
+      setBackupMessage({
+        type: 'success',
+        text: `Restored shop profile and ${result.data.invoices.length} invoices.`,
+      });
+    } catch {
+      setBackupMessage({ type: 'error', text: 'Could not read the selected backup file.' });
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +102,72 @@ export function ShopProfileView({
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <PWAInstallButton variant="section" />
+
+      <section
+        aria-labelledby="local-backup-heading"
+        className="bg-white border border-[#E4E7EC] rounded-xl p-5 sm:p-6 space-y-4"
+      >
+        <div className="pb-3.5 border-b border-[#EEF2F6]">
+          <h2 id="local-backup-heading" className="text-base font-bold tracking-tight text-[#0F172A]">
+            Local Backup &amp; Excel Export
+          </h2>
+          <p className="text-xs text-[#526071] mt-0.5">
+            Save all {invoices.length} local invoices to a file on your computer, restore anytime, or open sales in Microsoft Excel.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={handleDownloadBackup}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095E49] rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Backup Data</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Restore Backup</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={invoices.length === 0}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#0D7A5F] bg-[#ECFDF5] hover:bg-[#D1FAE5] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Upload BillDesk JSON backup file"
+            onChange={handleRestoreFile}
+            className="hidden"
+          />
+        </div>
+
+        {backupMessage && (
+          <p
+            role="status"
+            className={`text-xs font-medium rounded-lg px-3 py-2 border ${
+              backupMessage.type === 'success'
+                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
+            }`}
+          >
+            {backupMessage.text}
+          </p>
+        )}
+      </section>
 
       <section className="bg-white border border-[#E4E7EC] rounded-xl p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#EEF2F6]">

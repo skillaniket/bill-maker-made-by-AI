@@ -2,5 +2,7 @@
   "name": "BillDesk — Shop Billing & Invoice",
   "description": "Fast, mobile-friendly shop billing and invoice web app with dynamic item tables, automatic GST calculation, A4 and thermal receipt printing, WhatsApp bill sharing, and local sales history.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

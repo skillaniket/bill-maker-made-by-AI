@@ -152,6 +152,19 @@ export default function App() {
     }));
   };
 
+  const handleRestoreBackup = (
+    nextProfile: ShopProfile,
+    nextInvoices: SavedInvoice[],
+    nextIconStyle?: JagannathIconStyle
+  ) => {
+    handleSaveProfile(nextProfile);
+    setSavedInvoices(nextInvoices);
+    persistSavedInvoices(nextInvoices);
+    if (nextIconStyle) {
+      handleSelectIconStyle(nextIconStyle);
+    }
+  };
+
   const handleNewBlankInvoice = () => {
     setDraft(buildBlankDraft(profile, savedInvoices));
     setErrors({});
@@ -361,7 +374,9 @@ export default function App() {
           {activeView === 'profile' && (
             <ShopProfileView
               profile={profile}
+              invoices={savedInvoices}
               onSaveProfile={handleSaveProfile}
+              onRestoreBackup={handleRestoreBackup}
               iconStyle={iconStyle}
               onSelectIconStyle={handleSelectIconStyle}
               onOpenIconSamples={() => setShowIconSamples(true)}

@@ -207,12 +207,19 @@ function InstallGuideModal({ isIOS, onClose }: { isIOS: boolean; onClose: () => 
 
               <div className="pt-3 border-t border-[#EEF2F6] space-y-1.5">
                 <div className="text-xs font-semibold text-[#0F172A]">
-                  Windows / Mac (Chrome / Edge)
+                  Windows PC (Edge / Chrome — Like Desktop Software)
                 </div>
-                <p className="text-xs text-[#475569] leading-relaxed">
-                  Click the <strong className="text-[#0F172A]">Install icon</strong> on the right
-                  side of the browser address bar to pin BillDesk to your desktop.
-                </p>
+                <ol className="list-decimal list-inside space-y-1 text-xs text-[#475569] leading-relaxed">
+                  <li>Open the live BillDesk link in Microsoft Edge or Google Chrome.</li>
+                  <li>
+                    Click the <strong className="text-[#0F172A]">Install app</strong> icon in the
+                    right side of the address bar (or Menu → Apps → Install BillDesk).
+                  </li>
+                  <li>
+                    BillDesk gets its own <strong className="text-[#0F172A]">Desktop &amp; Start Menu shortcut</strong>,
+                    opens in a standalone window without browser tabs, and works offline.
+                  </li>
+                </ol>
               </div>
             </div>
           )}
