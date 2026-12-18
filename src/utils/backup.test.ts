@@ -90,7 +90,32 @@ test('buildSalesCsv exports header and escaped invoice rows', () => {
   const csv = buildSalesCsv([sampleInvoice]);
   const lines = csv.split('\r\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /^Invoice #,Date,Customer Name/);
-  assert.match(lines[1], /^INV-1001,2026-12-18,"Aniket, Kumar"/);
-  assert.match(lines[1], /236\.00,1,INR$/);
+  assert.match(lines[0], /^Invoice #,Bill Type,Date,Customer \/ Sender Name/);
+  assert.match(lines[1], /^INV-1001,Retail,2026-12-18,"Aniket, Kumar"/);
+  assert.match(lines[1], /236\.00,1,INR/);
+
+  const courierCsv = buildSalesCsv([
+    {
+      ...sampleInvoice,
+      id: 'inv-c1',
+      invoiceNumber: 'INV-1002',
+      billType: 'courier',
+      courier: {
+        trackingNumber: 'DTDC998877',
+        courierPartner: 'DTDC',
+        senderLocation: 'Puri',
+        receiverName: 'Rohit Verma',
+        receiverPhone: '+91 98100 11223',
+        receiverAddress: '12 Park Street',
+        pincode: '700016',
+        packageType: 'Parcel',
+        weightKg: '1.5',
+        pieces: 2,
+        serviceType: 'Express',
+      },
+    },
+  ]);
+  const courierLines = courierCsv.split('\r\n');
+  assert.match(courierLines[1], /,Courier,/);
+  assert.match(courierLines[1], /DTDC998877,DTDC,Rohit Verma,'\+91 98100 11223,700016,1\.5,Express$/);
 });

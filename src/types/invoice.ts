@@ -46,10 +46,32 @@ export interface InvoiceTotals {
   grandTotal: number;
 }
 
+export type BillType = 'retail' | 'courier';
+
+export type PackageType = 'Document' | 'Parcel' | 'Box' | 'Fragile';
+
+export type CourierService = 'Standard' | 'Express' | 'Next Day' | 'COD';
+
+export interface CourierDetails {
+  trackingNumber: string;
+  courierPartner: string;
+  senderLocation: string;
+  receiverName: string;
+  receiverPhone: string;
+  receiverAddress: string;
+  pincode: string;
+  packageType: PackageType;
+  weightKg: string;
+  pieces: number;
+  serviceType: CourierService;
+}
+
 export interface InvoiceDraft {
   id: string;
   invoiceNumber: string;
   dateISO: string;
+  billType?: BillType;
+  courier?: CourierDetails;
   shopName: string;
   shopAddress: string;
   shopPhone: string;

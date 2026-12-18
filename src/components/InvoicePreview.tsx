@@ -18,6 +18,18 @@ export function InvoicePreview({
   const shopName = draft.shopName.trim() || 'Your Shop Name';
   const customerName = draft.customerName.trim() || 'Walk-in Customer';
   const formattedDate = formatInvoiceDate(draft.dateISO);
+  const isCourier = draft.billType === 'courier' && Boolean(draft.courier);
+  const courier = draft.courier;
+  const packageSummary = isCourier && courier
+    ? [
+        courier.packageType,
+        courier.weightKg.trim() ? `${courier.weightKg.trim()} kg` : '',
+        courier.pieces > 1 ? `${courier.pieces} pcs` : '',
+        courier.serviceType,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   if (format === 'thermal-80' || format === 'thermal-58') {
     const isNarrow = format === 'thermal-58';
@@ -51,21 +63,57 @@ export function InvoicePreview({
 
         <div className="py-2 border-b border-dashed border-[#94A3B8] space-y-0.5">
           <div className="flex justify-between gap-2">
-            <span>Bill: {draft.invoiceNumber}</span>
+            <span>{isCourier ? 'CN' : 'Bill'}: {draft.invoiceNumber}</span>
             <span>{formattedDate}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="truncate">Cust: {customerName}</span>
+            <span className="truncate">{isCourier ? 'From' : 'Cust'}: {customerName}</span>
             <span className="shrink-0">{draft.paymentMethod}</span>
           </div>
           {draft.customerPhone.trim() && (
             <div className="text-[#334155]">Mob: {draft.customerPhone.trim()}</div>
           )}
+          {isCourier && courier?.senderLocation.trim() && (
+            <div className="text-[#334155]">Origin: {courier.senderLocation.trim()}</div>
+          )}
         </div>
+
+        {isCourier && courier && (
+          <div className="py-2 border-b border-dashed border-[#94A3B8] space-y-0.5">
+            <div className="font-semibold text-[10px] tracking-wide uppercase text-[#0F172A]">
+              Courier Details
+            </div>
+            {courier.courierPartner.trim() && (
+              <div>Partner: {courier.courierPartner.trim()}</div>
+            )}
+            {courier.trackingNumber.trim() && (
+              <div className="font-semibold">AWB: {courier.trackingNumber.trim()}</div>
+            )}
+            {courier.receiverName.trim() && (
+              <div>To: {courier.receiverName.trim()}</div>
+            )}
+            {courier.receiverPhone.trim() && (
+              <div className="text-[#334155]">To Mob: {courier.receiverPhone.trim()}</div>
+            )}
+            {(courier.receiverAddress.trim() || courier.pincode.trim()) && (
+              <div className="text-[#334155] break-words">
+                {[
+                  courier.receiverAddress.trim(),
+                  courier.pincode.trim() ? `PIN ${courier.pincode.trim()}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </div>
+            )}
+            {packageSummary && (
+              <div className="text-[10px] text-[#475569]">{packageSummary}</div>
+            )}
+          </div>
+        )}
 
         <div className="py-2 border-b border-dashed border-[#94A3B8]">
           <div className="flex justify-between font-semibold pb-1 border-b border-[#CBD5E1]">
-            <span>Item</span>
+            <span>{isCourier ? 'Charge' : 'Item'}</span>
             <span>Amount</span>
           </div>
 
@@ -173,7 +221,11 @@ export function InvoicePreview({
 
         <div className="sm:text-right shrink-0">
           <div className="text-xs font-medium text-[#526071]">
-            {draft.gstEnabled ? 'Tax Invoice' : 'Cash Memo / Invoice'}
+            {isCourier
+              ? 'Courier Receipt'
+              : draft.gstEnabled
+                ? 'Tax Invoice'
+                : 'Cash Memo / Invoice'}
           </div>
           <div className="text-base font-mono font-semibold text-[#0F172A] mt-0.5 tabular-nums">
             {draft.invoiceNumber}
@@ -182,17 +234,47 @@ export function InvoicePreview({
         </div>
       </div>
 
-      <div className="py-3.5 grid grid-cols-2 gap-4 border-b border-[#E2E8F0] text-xs">
+      <div
+        className={`py-3.5 grid gap-4 border-b border-[#E2E8F0] text-xs ${
+          isCourier ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+        }`}
+      >
         <div>
-          <div className="text-[#526071]">Billed To</div>
+          <div className="text-[#526071]">{isCourier ? 'Sender (From)' : 'Billed To'}</div>
           <div className="font-semibold text-[#0F172A] mt-0.5 text-sm break-words">
             {customerName}
           </div>
           {draft.customerPhone.trim() && (
             <div className="font-mono text-[#475569] mt-0.5">{draft.customerPhone.trim()}</div>
           )}
+          {isCourier && courier?.senderLocation.trim() && (
+            <div className="text-[#475569] mt-0.5">{courier.senderLocation.trim()}</div>
+          )}
         </div>
-        <div className="text-right">
+
+        {isCourier && courier && (
+          <div>
+            <div className="text-[#526071]">Receiver (Ship To)</div>
+            <div className="font-semibold text-[#0F172A] mt-0.5 text-sm break-words">
+              {courier.receiverName.trim() || '—'}
+            </div>
+            {courier.receiverPhone.trim() && (
+              <div className="font-mono text-[#475569] mt-0.5">{courier.receiverPhone.trim()}</div>
+            )}
+            {(courier.receiverAddress.trim() || courier.pincode.trim()) && (
+              <div className="text-[#475569] mt-0.5 break-words">
+                {[
+                  courier.receiverAddress.trim(),
+                  courier.pincode.trim() ? `PIN ${courier.pincode.trim()}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className={isCourier ? 'sm:text-right' : 'text-right'}>
           <div className="text-[#526071]">Payment Mode</div>
           <div className="font-semibold text-[#0F172A] mt-0.5 text-sm">{draft.paymentMethod}</div>
           <div className="text-[#526071] mt-0.5">
@@ -201,12 +283,35 @@ export function InvoicePreview({
         </div>
       </div>
 
+      {isCourier && courier && (
+        <div className="mt-3 px-3 py-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div>
+            <div className="text-[11px] text-[#526071]">Courier Partner</div>
+            <div className="font-semibold text-[#0F172A] mt-0.5">
+              {courier.courierPartner.trim() || '—'}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#526071]">AWB / Tracking</div>
+            <div className="font-mono font-semibold text-[#0F172A] mt-0.5 break-all">
+              {courier.trackingNumber.trim() || '—'}
+            </div>
+          </div>
+          <div className="sm:text-right">
+            <div className="text-[11px] text-[#526071]">Package</div>
+            <div className="font-semibold text-[#0F172A] mt-0.5">{packageSummary || '—'}</div>
+          </div>
+        </div>
+      )}
+
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-xs border-collapse">
           <thead>
             <tr className="border-b border-[#CBD5E1] text-[#475569]">
               <th className="py-2 pr-2 text-left font-medium">#</th>
-              <th className="py-2 px-2 text-left font-medium">Item</th>
+              <th className="py-2 px-2 text-left font-medium">
+                {isCourier ? 'Charge Description' : 'Item'}
+              </th>
               <th className="py-2 px-2 text-right font-medium">Qty</th>
               <th className="py-2 px-2 text-right font-medium">Price</th>
               <th className="py-2 px-2 text-right font-medium">Tax / Disc</th>

@@ -1,14 +1,23 @@
-import { Plus, Printer, Save, Share2, Trash2 } from 'lucide-react';
+import { Package, Plus, Printer, ReceiptText, Save, Share2, Trash2 } from 'lucide-react';
 import type {
   AdjustmentType,
+  BillType,
+  CourierDetails,
+  CourierService,
   InvoiceDraft,
   InvoiceItem,
   InvoiceTotals,
+  PackageType,
   PaymentMethod,
   PrintFormat,
   ValidationErrors,
 } from '../types/invoice';
-import { calculateLineItem, formatCurrency, getCurrencySymbol } from '../utils/billing';
+import {
+  calculateLineItem,
+  createDefaultCourierDetails,
+  formatCurrency,
+  getCurrencySymbol,
+} from '../utils/billing';
 import { InvoicePreview } from './InvoicePreview';
 
 interface InvoiceEditorProps {
@@ -29,6 +38,18 @@ interface InvoiceEditorProps {
 
 const GST_PRESETS = [5, 12, 18, 28];
 const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'UPI', 'Card', 'Bank Transfer'];
+const COURIER_PARTNERS = [
+  'DTDC',
+  'Blue Dart',
+  'Delhivery',
+  'India Post',
+  'Professional',
+  'Trackon',
+  'FedEx',
+  'Other',
+];
+const PACKAGE_TYPES: PackageType[] = ['Document', 'Parcel', 'Box', 'Fragile'];
+const SERVICE_TYPES: CourierService[] = ['Standard', 'Express', 'Next Day', 'COD'];
 
 export function InvoiceEditor({
   draft,
@@ -46,9 +67,35 @@ export function InvoiceEditor({
   onOpenWhatsApp,
 }: InvoiceEditorProps) {
   const currencySymbol = getCurrencySymbol(draft.currency);
+  const isCourier = draft.billType === 'courier';
+  const courier = draft.courier ?? createDefaultCourierDetails();
 
   const handleField = <K extends keyof InvoiceDraft>(key: K, value: InvoiceDraft[K]) => {
     onChangeDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleCourierField = <K extends keyof CourierDetails>(
+    key: K,
+    value: CourierDetails[K]
+  ) => {
+    onChangeDraft((prev) => ({
+      ...prev,
+      billType: 'courier',
+      courier: {
+        ...(prev.courier ?? createDefaultCourierDetails()),
+        [key]: value,
+      },
+    }));
+  };
+
+  const handleSwitchBillType = (nextType: BillType) => {
+    if ((draft.billType ?? 'retail') === nextType) return;
+    onChangeDraft((prev) => ({
+      ...prev,
+      billType: nextType,
+      courier:
+        nextType === 'courier' ? (prev.courier ?? createDefaultCourierDetails()) : prev.courier,
+    }));
   };
 
   return (
@@ -69,20 +116,56 @@ export function InvoiceEditor({
           aria-labelledby="billing-details-heading"
           className="bg-white border border-[#E4E7EC] rounded-xl p-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3.5 border-b border-[#EEF2F6]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#EEF2F6]">
             <div>
               <h1
                 id="billing-details-heading"
                 className="text-lg font-bold tracking-tight text-[#0F172A]"
               >
-                Create Invoice
+                {isCourier ? 'Create Courier Bill' : 'Create Invoice'}
               </h1>
               <p className="text-xs text-[#526071] mt-0.5">
-                Shop, customer, and item details · Totals update automatically
+                {isCourier
+                  ? 'Consignment, receiver, tracking AWB & freight charges'
+                  : 'Shop, customer, and item details · Totals update automatically'}
               </p>
             </div>
-            <div className="text-xs text-[#526071] font-mono tabular-nums">
-              {draft.invoiceNumber}
+            <div className="flex items-center gap-2.5">
+              <div
+                role="group"
+                aria-label="Bill type"
+                className="inline-flex items-center p-1 bg-[#F1F5F9] rounded-lg"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSwitchBillType('retail')}
+                  aria-pressed={!isCourier}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                    !isCourier
+                      ? 'bg-white text-[#0F172A] shadow-xs'
+                      : 'text-[#526071] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <ReceiptText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Retail Bill</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchBillType('courier')}
+                  aria-pressed={isCourier}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                    isCourier
+                      ? 'bg-[#0D7A5F] text-white shadow-xs'
+                      : 'text-[#526071] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Package className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Courier Bill</span>
+                </button>
+              </div>
+              <div className="hidden sm:block text-xs text-[#526071] font-mono tabular-nums">
+                {draft.invoiceNumber}
+              </div>
             </div>
           </div>
 
@@ -170,14 +253,14 @@ export function InvoiceEditor({
                 htmlFor="customer-name"
                 className="block text-xs font-medium text-[#334155] mb-1"
               >
-                Customer Name
+                {isCourier ? 'Sender Name (From)' : 'Customer Name'}
               </label>
               <input
                 id="customer-name"
                 type="text"
                 value={draft.customerName}
                 onChange={(e) => handleField('customerName', e.target.value)}
-                placeholder="Walk-in Customer"
+                placeholder={isCourier ? 'Sender name' : 'Walk-in Customer'}
                 className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
               />
             </div>
@@ -187,7 +270,7 @@ export function InvoiceEditor({
                 htmlFor="customer-phone"
                 className="block text-xs font-medium text-[#334155] mb-1"
               >
-                Customer WhatsApp / Phone
+                {isCourier ? 'Sender WhatsApp / Phone' : 'Customer WhatsApp / Phone'}
               </label>
               <input
                 id="customer-phone"
@@ -256,6 +339,244 @@ export function InvoiceEditor({
           </div>
         </section>
 
+        {/* Courier Consignment Section (shown in Courier Bill mode) */}
+        {isCourier && (
+          <section
+            aria-labelledby="courier-details-heading"
+            className="bg-white border border-[#E4E7EC] rounded-xl p-4 sm:p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EEF2F6]">
+              <div>
+                <h2 id="courier-details-heading" className="text-base font-semibold text-[#0F172A]">
+                  Courier &amp; Parcel Details
+                </h2>
+                <p className="text-xs text-[#526071] mt-0.5">
+                  Tracking AWB, receiver address, weight &amp; service type
+                </p>
+              </div>
+              <Package className="w-5 h-5 text-[#0D7A5F] shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-5">
+                <label
+                  htmlFor="courier-tracking"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  AWB / Tracking No.
+                </label>
+                <input
+                  id="courier-tracking"
+                  type="text"
+                  value={courier.trackingNumber}
+                  onChange={(e) => handleCourierField('trackingNumber', e.target.value.toUpperCase())}
+                  placeholder="e.g. DTDC78451209"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm font-mono bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <label
+                  htmlFor="courier-partner"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Courier Partner
+                </label>
+                <input
+                  id="courier-partner"
+                  list="courier-partner-list"
+                  type="text"
+                  value={courier.courierPartner}
+                  onChange={(e) => handleCourierField('courierPartner', e.target.value)}
+                  placeholder="DTDC / Blue Dart"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+                <datalist id="courier-partner-list">
+                  {COURIER_PARTNERS.map((partner) => (
+                    <option key={partner} value={partner} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div className="sm:col-span-3">
+                <label
+                  htmlFor="courier-origin"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  From City
+                </label>
+                <input
+                  id="courier-origin"
+                  type="text"
+                  value={courier.senderLocation}
+                  onChange={(e) => handleCourierField('senderLocation', e.target.value)}
+                  placeholder="Origin city"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="sm:col-span-6">
+                <label
+                  htmlFor="courier-receiver-name"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Receiver Name (To)
+                </label>
+                <input
+                  id="courier-receiver-name"
+                  type="text"
+                  value={courier.receiverName}
+                  onChange={(e) => handleCourierField('receiverName', e.target.value)}
+                  placeholder="Receiver full name"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="sm:col-span-6">
+                <label
+                  htmlFor="courier-receiver-phone"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Receiver Phone
+                </label>
+                <input
+                  id="courier-receiver-phone"
+                  type="tel"
+                  value={courier.receiverPhone}
+                  onChange={(e) => handleCourierField('receiverPhone', e.target.value)}
+                  placeholder="+91 98XXX XXXXX"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm font-mono bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="sm:col-span-8">
+                <label
+                  htmlFor="courier-receiver-address"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Delivery Address
+                </label>
+                <input
+                  id="courier-receiver-address"
+                  type="text"
+                  value={courier.receiverAddress}
+                  onChange={(e) => handleCourierField('receiverAddress', e.target.value)}
+                  placeholder="House/Shop, Area, City, State"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <label
+                  htmlFor="courier-pincode"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  PIN Code
+                </label>
+                <input
+                  id="courier-pincode"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={courier.pincode}
+                  onChange={(e) => handleCourierField('pincode', e.target.value)}
+                  placeholder="e.g. 560038"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm font-mono bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:contents gap-3">
+                <div className="sm:col-span-3">
+                  <label
+                    htmlFor="courier-package-type"
+                    className="block text-xs font-medium text-[#334155] mb-1"
+                  >
+                    Package Type
+                  </label>
+                  <select
+                    id="courier-package-type"
+                    value={courier.packageType}
+                    onChange={(e) =>
+                      handleCourierField('packageType', e.target.value as PackageType)
+                    }
+                    className="w-full min-h-[42px] px-2.5 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                  >
+                    {PACKAGE_TYPES.map((pt) => (
+                      <option key={pt} value={pt}>
+                        {pt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label
+                    htmlFor="courier-weight"
+                    className="block text-xs font-medium text-[#334155] mb-1"
+                  >
+                    Weight (kg)
+                  </label>
+                  <input
+                    id="courier-weight"
+                    type="text"
+                    inputMode="decimal"
+                    value={courier.weightKg}
+                    onChange={(e) => handleCourierField('weightKg', e.target.value)}
+                    placeholder="0.5"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums text-right bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="courier-pieces"
+                    className="block text-xs font-medium text-[#334155] mb-1"
+                  >
+                    Pieces
+                  </label>
+                  <input
+                    id="courier-pieces"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={courier.pieces}
+                    onChange={(e) =>
+                      handleCourierField(
+                        'pieces',
+                        Math.max(1, Number.parseInt(e.target.value || '1', 10) || 1)
+                      )
+                    }
+                    className="w-full min-h-[42px] px-2.5 py-2 text-sm font-mono tabular-nums text-right bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                  />
+                </div>
+
+                <div className="sm:col-span-4">
+                  <label
+                    htmlFor="courier-service"
+                    className="block text-xs font-medium text-[#334155] mb-1"
+                  >
+                    Service
+                  </label>
+                  <select
+                    id="courier-service"
+                    value={courier.serviceType}
+                    onChange={(e) =>
+                      handleCourierField('serviceType', e.target.value as CourierService)
+                    }
+                    className="w-full min-h-[42px] px-2.5 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
+                  >
+                    {SERVICE_TYPES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Section 2: Dynamic Line Items Table */}
         <section
           aria-labelledby="items-heading"
@@ -264,7 +585,7 @@ export function InvoiceEditor({
           <div className="flex items-center justify-between gap-4 pb-3.5 border-b border-[#EEF2F6]">
             <div>
               <h2 id="items-heading" className="text-base font-semibold text-[#0F172A]">
-                Line Items
+                {isCourier ? 'Courier Charges' : 'Line Items'}
               </h2>
               <p className="text-xs text-[#526071] mt-0.5">
                 {draft.items.length} {draft.items.length === 1 ? 'item' : 'items'} · Per-item discount or tax supported
@@ -615,7 +936,9 @@ export function InvoiceEditor({
               className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095E49] active:scale-[0.99] rounded-lg transition-all whitespace-nowrap"
             >
               <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Generate &amp; Print Invoice</span>
+              <span>
+                {isCourier ? 'Generate & Print Courier Bill' : 'Generate & Print Invoice'}
+              </span>
             </button>
 
             <button

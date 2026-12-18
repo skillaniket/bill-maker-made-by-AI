@@ -25,6 +25,28 @@ export function buildPrintableInvoiceHtml(
   const dateStr = escapeHtml(formatInvoiceDate(draft.dateISO));
   const payment = escapeHtml(draft.paymentMethod);
   const notes = escapeHtml(draft.notes.trim() || 'Thank you for your business.').replace(/\n/g, '<br/>');
+  const isCourier = draft.billType === 'courier' && Boolean(draft.courier);
+  const courierPartner = isCourier ? escapeHtml(draft.courier?.courierPartner.trim() ?? '') : '';
+  const trackingNo = isCourier ? escapeHtml(draft.courier?.trackingNumber.trim() ?? '') : '';
+  const senderLoc = isCourier ? escapeHtml(draft.courier?.senderLocation.trim() ?? '') : '';
+  const receiverName = isCourier ? escapeHtml(draft.courier?.receiverName.trim() ?? '') : '';
+  const receiverPhone = isCourier ? escapeHtml(draft.courier?.receiverPhone.trim() ?? '') : '';
+  const receiverAddr = isCourier
+    ? escapeHtml(draft.courier?.receiverAddress.trim() ?? '').replace(/\n/g, '<br/>')
+    : '';
+  const pincode = isCourier ? escapeHtml(draft.courier?.pincode.trim() ?? '') : '';
+  const pkgSummary = isCourier
+    ? escapeHtml(
+        [
+          draft.courier?.packageType,
+          draft.courier?.weightKg.trim() ? `${draft.courier.weightKg.trim()} kg` : '',
+          (draft.courier?.pieces ?? 1) > 1 ? `${draft.courier?.pieces} pcs` : '',
+          draft.courier?.serviceType,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      )
+    : '';
 
   const isThermal = format === 'thermal-80' || format === 'thermal-58';
   const paperWidth = format === 'thermal-58' ? '56mm' : format === 'thermal-80' ? '78mm' : '210mm';
@@ -87,11 +109,24 @@ export function buildPrintableInvoiceHtml(
       ${shopGstin ? `<div>GSTIN: ${shopGstin}</div>` : ''}
     </div>
     <div class="hr"></div>
-    <div class="row"><span>Bill: ${invoiceNo}</span><span>${dateStr}</span></div>
-    <div class="row"><span>Cust: ${customerName}</span><span>${payment}</span></div>
+    <div class="row"><span>${isCourier ? 'CN' : 'Bill'}: ${invoiceNo}</span><span>${dateStr}</span></div>
+    <div class="row"><span>${isCourier ? 'From' : 'Cust'}: ${customerName}</span><span>${payment}</span></div>
     ${customerPhone ? `<div>Mob: ${customerPhone}</div>` : ''}
+    ${senderLoc ? `<div>Origin: ${senderLoc}</div>` : ''}
+    ${
+      isCourier
+        ? `<div class="hr"></div>
+    <div class="bold" style="font-size:11px">COURIER DETAILS</div>
+    ${courierPartner ? `<div>Partner: ${courierPartner}</div>` : ''}
+    ${trackingNo ? `<div class="bold">AWB: ${trackingNo}</div>` : ''}
+    ${receiverName ? `<div>To: ${receiverName}</div>` : ''}
+    ${receiverPhone ? `<div>To Mob: ${receiverPhone}</div>` : ''}
+    ${receiverAddr || pincode ? `<div>${[receiverAddr, pincode ? `PIN ${pincode}` : ''].filter(Boolean).join(', ')}</div>` : ''}
+    ${pkgSummary ? `<div class="sub">${pkgSummary}</div>` : ''}`
+        : ''
+    }
     <div class="hr"></div>
-    <div class="row bold" style="border-bottom:1px solid #cbd5e1;padding-bottom:4px"><span>Item</span><span>Amount</span></div>
+    <div class="row bold" style="border-bottom:1px solid #cbd5e1;padding-bottom:4px"><span>${isCourier ? 'Charge' : 'Item'}</span><span>Amount</span></div>
     ${itemRows}
     <div class="hr"></div>
     <div class="row"><span>Subtotal</span><span>${escapeHtml(formatCurrency(totals.taxableSubtotal, draft.currency))}</span></div>
@@ -169,28 +204,48 @@ export function buildPrintableInvoiceHtml(
         <div class="muted mono" style="font-size:12px;margin-top:6px">${[shopPhone, shopGstin ? `GSTIN: ${shopGstin}` : ''].filter(Boolean).join(' · ')}</div>
       </div>
       <div class="right">
-        <div class="muted" style="font-size:12px">${draft.gstEnabled ? 'Tax Invoice' : 'Cash Memo / Invoice'}</div>
+        <div class="muted" style="font-size:12px">${isCourier ? 'Courier Receipt' : draft.gstEnabled ? 'Tax Invoice' : 'Cash Memo / Invoice'}</div>
         <div class="mono bold" style="font-size:18px;margin-top:2px">${invoiceNo}</div>
         <div class="muted mono" style="font-size:12px;margin-top:4px">${dateStr}</div>
       </div>
     </div>
     <div class="meta">
       <div>
-        <div class="muted" style="font-size:12px">Billed To</div>
+        <div class="muted" style="font-size:12px">${isCourier ? 'Sender (From)' : 'Billed To'}</div>
         <div class="bold" style="font-size:14px;margin-top:2px">${customerName}</div>
         ${customerPhone ? `<div class="muted mono" style="font-size:12px">${customerPhone}</div>` : ''}
+        ${senderLoc ? `<div class="muted" style="font-size:12px">${senderLoc}</div>` : ''}
       </div>
+      ${
+        isCourier
+          ? `<div>
+        <div class="muted" style="font-size:12px">Receiver (Ship To)</div>
+        <div class="bold" style="font-size:14px;margin-top:2px">${receiverName || '—'}</div>
+        ${receiverPhone ? `<div class="muted mono" style="font-size:12px">${receiverPhone}</div>` : ''}
+        ${receiverAddr || pincode ? `<div class="muted" style="font-size:12px">${[receiverAddr, pincode ? `PIN ${pincode}` : ''].filter(Boolean).join(', ')}</div>` : ''}
+      </div>`
+          : ''
+      }
       <div class="right">
         <div class="muted" style="font-size:12px">Payment Mode</div>
         <div class="bold" style="font-size:14px;margin-top:2px">${payment}</div>
         <div class="muted" style="font-size:12px">${draft.gstEnabled ? `GST Applied (${draft.gstRate}%)` : 'Non-GST Bill'}</div>
       </div>
     </div>
+    ${
+      isCourier
+        ? `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:10px 12px;margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px">
+      <div><span class="muted">Courier:</span> <span class="bold">${courierPartner || '—'}</span></div>
+      <div><span class="muted">AWB / Tracking:</span> <span class="mono bold">${trackingNo || '—'}</span></div>
+      <div><span class="muted">Package:</span> <span class="bold">${pkgSummary || '—'}</span></div>
+    </div>`
+        : ''
+    }
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Item</th>
+          <th>${isCourier ? 'Charge Description' : 'Item'}</th>
           <th class="right">Qty</th>
           <th class="right">Price</th>
           <th class="right">Tax / Disc</th>

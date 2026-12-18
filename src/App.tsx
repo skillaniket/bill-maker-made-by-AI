@@ -43,40 +43,7 @@ function makeId(prefix: string): string {
 }
 
 function buildNewDraft(profile: ShopProfile, existingInvoices: SavedInvoice[]): InvoiceDraft {
-  return {
-    id: makeId('inv'),
-    invoiceNumber: getNextInvoiceNumber(profile.invoicePrefix, existingInvoices),
-    dateISO: new Date().toISOString().slice(0, 10),
-    shopName: profile.shopName,
-    shopAddress: profile.address,
-    shopPhone: profile.phone,
-    shopGstin: profile.gstin,
-    customerName: '',
-    customerPhone: '',
-    paymentMethod: 'Cash',
-    currency: profile.currency,
-    items: [
-      {
-        id: makeId('item'),
-        name: 'Basmati Rice 5kg',
-        quantity: 1,
-        price: 480,
-        adjustmentType: 'discount',
-        adjustmentPercent: 5,
-      },
-      {
-        id: makeId('item'),
-        name: 'Sunflower Oil 1L',
-        quantity: 2,
-        price: 165,
-        adjustmentType: 'discount',
-        adjustmentPercent: 0,
-      },
-    ],
-    gstEnabled: profile.defaultGstEnabled,
-    gstRate: profile.defaultGstRate,
-    notes: profile.footerNote,
-  };
+  return buildBlankDraft(profile, existingInvoices);
 }
 
 function buildBlankDraft(profile: ShopProfile, existingInvoices: SavedInvoice[]): InvoiceDraft {

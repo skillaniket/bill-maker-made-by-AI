@@ -218,3 +218,67 @@ test('buildPrintableInvoiceHtml generates escaped A4 and thermal printable docum
   assert.match(thermal, /GRAND TOTAL/);
 });
 
+test('courier bill includes tracking AWB, receiver details, and escapes HTML in print and WhatsApp', () => {
+  const courierDraft: InvoiceDraft = {
+    id: 'c1',
+    invoiceNumber: 'INV-3001',
+    dateISO: '2026-12-18',
+    billType: 'courier',
+    courier: {
+      trackingNumber: 'BD12345678',
+      courierPartner: 'Blue Dart',
+      senderLocation: 'Bhubaneswar',
+      receiverName: 'Sita <Das>',
+      receiverPhone: '+91 98000 11122',
+      receiverAddress: '45 MG Road, Kolkata',
+      pincode: '700001',
+      packageType: 'Box',
+      weightKg: '2.5',
+      pieces: 1,
+      serviceType: 'Express',
+    },
+    shopName: 'Kaveri Courier Hub',
+    shopAddress: 'Station Road',
+    shopPhone: '9845022190',
+    shopGstin: '',
+    customerName: 'Arjun',
+    customerPhone: '9999988888',
+    paymentMethod: 'UPI',
+    currency: 'INR',
+    items: [
+      {
+        id: 'ci1',
+        name: 'Courier Freight Charge',
+        quantity: 1,
+        price: 250,
+        adjustmentType: 'discount',
+        adjustmentPercent: 0,
+      },
+    ],
+    gstEnabled: true,
+    gstRate: 18,
+    notes: 'Track online with AWB.',
+  };
+
+  const totals = calculateInvoiceTotals(courierDraft.items, true, 18);
+  const wa = formatWhatsAppMessage(courierDraft, totals);
+  assert.match(wa, /Courier Bill: \*INV-3001\*/);
+  assert.match(wa, /Courier: Blue Dart/);
+  assert.match(wa, /AWB \/ Tracking: \*BD12345678\*/);
+  assert.match(wa, /Ship To: Sita <Das>/);
+  assert.match(wa, /PIN 700001/);
+  assert.match(wa, /Box · 2\.5 kg · Express/);
+
+  const a4 = buildPrintableInvoiceHtml(courierDraft, totals, 'a4');
+  assert.match(a4, /Courier Receipt/);
+  assert.match(a4, /BD12345678/);
+  assert.match(a4, /Sita &lt;Das&gt;/);
+  assert.match(a4, /Receiver \(Ship To\)/);
+
+  const thermal = buildPrintableInvoiceHtml(courierDraft, totals, 'thermal-80');
+  assert.match(thermal, /COURIER DETAILS/);
+  assert.match(thermal, /AWB: BD12345678/);
+  assert.match(thermal, /To: Sita &lt;Das&gt;/);
+});
+
+

@@ -1,4 +1,5 @@
 import type {
+  CourierDetails,
   CurrencyCode,
   InvoiceDraft,
   InvoiceItem,
@@ -173,9 +174,50 @@ export function formatWhatsAppMessage(draft: InvoiceDraft, totals: InvoiceTotals
   }
 
   lines.push('------------------------');
-  lines.push(`Invoice: *${draft.invoiceNumber}*`);
+  const isCourier = draft.billType === 'courier';
+  lines.push(`${isCourier ? 'Courier Bill' : 'Invoice'}: *${draft.invoiceNumber}*`);
   lines.push(`Date: ${formatInvoiceDate(draft.dateISO)}`);
-  if (draft.customerName.trim()) {
+  if (isCourier && draft.courier) {
+    if (draft.courier.courierPartner.trim()) {
+      lines.push(`Courier: ${draft.courier.courierPartner.trim()}`);
+    }
+    if (draft.courier.trackingNumber.trim()) {
+      lines.push(`AWB / Tracking: *${draft.courier.trackingNumber.trim()}*`);
+    }
+    if (draft.customerName.trim()) {
+      lines.push(`Sender: ${draft.customerName.trim()}`);
+    }
+    if (draft.courier.senderLocation.trim()) {
+      lines.push(`From: ${draft.courier.senderLocation.trim()}`);
+    }
+    const receiverLine = [
+      draft.courier.receiverName.trim(),
+      draft.courier.receiverPhone.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (receiverLine) {
+      lines.push(`Ship To: ${receiverLine}`);
+    }
+    const destLine = [
+      draft.courier.receiverAddress.trim(),
+      draft.courier.pincode.trim() ? `PIN ${draft.courier.pincode.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    if (destLine) {
+      lines.push(`Address: ${destLine}`);
+    }
+    const pkgParts = [
+      draft.courier.packageType,
+      draft.courier.weightKg.trim() ? `${draft.courier.weightKg.trim()} kg` : '',
+      draft.courier.pieces > 1 ? `${draft.courier.pieces} pcs` : '',
+      draft.courier.serviceType,
+    ].filter(Boolean);
+    if (pkgParts.length > 0) {
+      lines.push(`Package: ${pkgParts.join(' · ')}`);
+    }
+  } else if (draft.customerName.trim()) {
     lines.push(`Customer: ${draft.customerName.trim()}`);
   }
   lines.push(`Payment: ${draft.paymentMethod}`);
@@ -246,5 +288,21 @@ export function createEmptyItem(id: string): InvoiceItem {
     price: 0,
     adjustmentType: 'discount',
     adjustmentPercent: 0,
+  };
+}
+
+export function createDefaultCourierDetails(): CourierDetails {
+  return {
+    trackingNumber: '',
+    courierPartner: '',
+    senderLocation: '',
+    receiverName: '',
+    receiverPhone: '',
+    receiverAddress: '',
+    pincode: '',
+    packageType: 'Parcel',
+    weightKg: '',
+    pieces: 1,
+    serviceType: 'Standard',
   };
 }

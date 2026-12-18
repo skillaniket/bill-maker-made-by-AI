@@ -26,7 +26,7 @@ interface SalesHistoryProps {
   onDeleteInvoice: (id: string) => void;
 }
 
-type HistoryFilter = 'all' | 'gst' | 'non-gst';
+type HistoryFilter = 'all' | 'courier' | 'gst' | 'non-gst';
 
 export function SalesHistory({
   invoices,
@@ -65,6 +65,7 @@ export function SalesHistory({
   const filteredInvoices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return invoices.filter((inv) => {
+      if (filter === 'courier' && inv.billType !== 'courier') return false;
       if (filter === 'gst' && !inv.gstEnabled) return false;
       if (filter === 'non-gst' && inv.gstEnabled) return false;
       if (!q) return true;
@@ -73,7 +74,16 @@ export function SalesHistory({
       const matchesCustomer = inv.customerName.toLowerCase().includes(q);
       const matchesItem = inv.items.some((item) => item.name.toLowerCase().includes(q));
       const matchesPayment = inv.paymentMethod.toLowerCase().includes(q);
-      return matchesInvoice || matchesCustomer || matchesItem || matchesPayment;
+      const matchesCourier =
+        inv.billType === 'courier' &&
+        Boolean(
+          inv.courier?.trackingNumber.toLowerCase().includes(q) ||
+            inv.courier?.courierPartner.toLowerCase().includes(q) ||
+            inv.courier?.receiverName.toLowerCase().includes(q)
+        );
+      return (
+        matchesInvoice || matchesCustomer || matchesItem || matchesPayment || matchesCourier
+      );
     });
   }, [invoices, searchQuery, filter]);
 
@@ -163,19 +173,20 @@ export function SalesHistory({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search invoice #, customer, or item..."
+              placeholder="Search invoice #, customer, AWB, or item..."
               className="w-full min-h-[42px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0D7A5F]/20 focus:border-[#0D7A5F]"
             />
           </div>
 
           <div
             role="group"
-            aria-label="Filter invoices by GST"
-            className="inline-flex items-center p-1 bg-[#F1F5F9] rounded-lg self-start sm:self-auto"
+            aria-label="Filter invoices"
+            className="inline-flex items-center p-1 bg-[#F1F5F9] rounded-lg self-start sm:self-auto overflow-x-auto max-w-full"
           >
             {(
               [
                 { id: 'all', label: 'All' },
+                { id: 'courier', label: 'Courier' },
                 { id: 'gst', label: 'GST Bills' },
                 { id: 'non-gst', label: 'Non-GST' },
               ] as const
@@ -258,9 +269,25 @@ export function SalesHistory({
                           {formatInvoiceDate(inv.dateISO)}
                         </td>
                         <td className="py-3.5 px-3">
-                          <div className="font-medium text-[#0F172A]">{customerLabel}</div>
-                          {inv.customerPhone && (
-                            <div className="text-xs font-mono text-[#64748B]">{inv.customerPhone}</div>
+                          <div className="font-medium text-[#0F172A] flex items-center gap-1.5">
+                            <span>{customerLabel}</span>
+                            {inv.billType === 'courier' && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#0D7A5F]">
+                                Courier
+                              </span>
+                            )}
+                          </div>
+                          {inv.billType === 'courier' && inv.courier?.receiverName.trim() ? (
+                            <div className="text-xs text-[#64748B]">
+                              To: {inv.courier.receiverName.trim()}
+                              {inv.courier.trackingNumber.trim()
+                                ? ` · AWB ${inv.courier.trackingNumber.trim()}`
+                                : ''}
+                            </div>
+                          ) : (
+                            inv.customerPhone && (
+                              <div className="text-xs font-mono text-[#64748B]">{inv.customerPhone}</div>
+                            )
                           )}
                         </td>
                         <td className="py-3.5 px-3 text-xs text-[#526071]">
@@ -358,13 +385,24 @@ export function SalesHistory({
                   <div key={inv.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-[#0F172A] truncate">
-                          {customerLabel}
+                        <div className="font-semibold text-sm text-[#0F172A] truncate flex items-center gap-1.5">
+                          <span className="truncate">{customerLabel}</span>
+                          {inv.billType === 'courier' && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#0D7A5F] shrink-0">
+                              Courier
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-[#526071] mt-0.5 flex flex-wrap items-center gap-x-1.5">
                           <span className="font-mono">{inv.invoiceNumber}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatInvoiceDate(inv.dateISO)}</span>
+                          {inv.billType === 'courier' && inv.courier?.trackingNumber.trim() && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono">AWB {inv.courier.trackingNumber.trim()}</span>
+                            </>
+                          )}
                           <span aria-hidden="true">·</span>
                           <span>{inv.gstEnabled ? `GST ${inv.gstRate}%` : 'Non-GST'}</span>
                         </div>

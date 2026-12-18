@@ -119,8 +119,9 @@ export function escapeCsvCell(value: string | number | boolean): string {
 export function buildSalesCsv(invoices: SavedInvoice[]): string {
   const header = [
     'Invoice #',
+    'Bill Type',
     'Date',
-    'Customer Name',
+    'Customer / Sender Name',
     'Customer Phone',
     'Payment Mode',
     'GST Applied',
@@ -130,22 +131,40 @@ export function buildSalesCsv(invoices: SavedInvoice[]): string {
     'Grand Total',
     'Item Count',
     'Currency',
+    'AWB / Tracking #',
+    'Courier Partner',
+    'Receiver Name',
+    'Receiver Phone',
+    'PIN Code',
+    'Weight (kg)',
+    'Service',
   ];
 
-  const rows = invoices.map((inv) => [
-    inv.invoiceNumber,
-    inv.dateISO,
-    inv.customerName.trim() || 'Walk-in Customer',
-    inv.customerPhone.trim(),
-    inv.paymentMethod,
-    inv.gstEnabled ? 'Yes' : 'No',
-    inv.gstEnabled ? inv.gstRate : 0,
-    inv.totals.taxableSubtotal.toFixed(2),
-    inv.totals.gstAmount.toFixed(2),
-    inv.totals.grandTotal.toFixed(2),
-    inv.items.length,
-    inv.currency,
-  ]);
+  const rows = invoices.map((inv) => {
+    const isCourier = inv.billType === 'courier';
+    return [
+      inv.invoiceNumber,
+      isCourier ? 'Courier' : 'Retail',
+      inv.dateISO,
+      inv.customerName.trim() || 'Walk-in Customer',
+      inv.customerPhone.trim(),
+      inv.paymentMethod,
+      inv.gstEnabled ? 'Yes' : 'No',
+      inv.gstEnabled ? inv.gstRate : 0,
+      inv.totals.taxableSubtotal.toFixed(2),
+      inv.totals.gstAmount.toFixed(2),
+      inv.totals.grandTotal.toFixed(2),
+      inv.items.length,
+      inv.currency,
+      isCourier ? inv.courier?.trackingNumber.trim() ?? '' : '',
+      isCourier ? inv.courier?.courierPartner.trim() ?? '' : '',
+      isCourier ? inv.courier?.receiverName.trim() ?? '' : '',
+      isCourier ? inv.courier?.receiverPhone.trim() ?? '' : '',
+      isCourier ? inv.courier?.pincode.trim() ?? '' : '',
+      isCourier ? inv.courier?.weightKg.trim() ?? '' : '',
+      isCourier ? inv.courier?.serviceType ?? '' : '',
+    ];
+  });
 
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
